@@ -112,8 +112,9 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
     <h3>Toggles</h3>
     <label class="sw">Show slide / page number <input type="checkbox" id="o_count"></label>
     <label class="sw">Warning colour in last minute <input type="checkbox" id="o_warn"></label>
-    <label class="sw">Loud siren at 1 min left, 0 and −1 min <input type="checkbox" id="o_sound"></label>
-    <div class="row"><span>Test the siren</span><button class="sec" id="testSiren">Play</button></div>
+    <label class="sw">Sound alert at 1 min left, 0 and −1 min <input type="checkbox" id="o_sound"></label>
+    <div class="row"><span>Alert sound</span><select id="o_snd" style="padding:6px;border-radius:6px;background:var(--bg);color:var(--text);border:1px solid var(--muted)"><option value="siren">Loud siren</option><option value="bell">Bell</option></select></div>
+    <div class="row"><span>Test the sound</span><button class="sec" id="testSiren">Play</button></div>
     <label class="sw">PDF page matches slide number (off: steps together) <input type="checkbox" id="o_link"></label>
     <div id="viewRow" class="row"><span>View</span><span><button class="sec" data-m="both">Both</button> <button class="sec" data-m="ppt">PPTX</button> <button class="sec" data-m="pdf">PDF</button></span></div>
     <h3>Keys <span style="text-transform:none">(click, then press a key)</span></h3>
@@ -129,7 +130,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
 const $=id=>document.getElementById(id);
 const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pdfPrev:'ArrowUp',pdfNext:'ArrowDown',timerA:'a',timerB:'b',pause:'p',reset:'r',plus:']',minus:'[',view:'v',count:'n',black:'k',list:'x',full:'f',settings:'s'};
 const LABELS={next:'Next slide',prev:'Previous slide',pdfPrev:'Previous PDF page',pdfNext:'Next PDF page',timerA:'Timer A show / start',timerB:'Timer B show / start',pause:'Pause / resume timers',reset:'Reset timers',plus:'Add 1 minute',minus:'Remove 1 minute',view:'Cycle view (PPTX / PDF / both)',count:'Toggle slide number',black:'Black screen',list:'Show file list / go to next file',full:'Fullscreen',settings:'Open options'};
-let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,sound:true,keys:{...DEF_KEYS}};
+let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,sound:true,snd:'siren',keys:{...DEF_KEYS}};
 try{const s=JSON.parse(localStorage.getItem('pptxPresenter2')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
 if(cfg.keys.black==='x')cfg.keys.black='k';
 const save=()=>{try{localStorage.setItem('pptxPresenter2',JSON.stringify(cfg))}catch(e){}};
@@ -142,8 +143,11 @@ function fmt(s){const n=s<0,a=Math.abs(Math.floor(s));return(n?'−':'')+String(
 function drawTimers(){T.forEach((t,i)=>{const el=$(t.id);el.style.display=t.shown?'flex':'none';el.querySelector('.lab').textContent=cfg.t[i].label||('Timer '+'AB'[i]);el.querySelector('.tm').textContent=fmt(t.rem);el.classList.toggle('neg',t.rem<0);el.classList.toggle('warn',cfg.warn&&t.rem>=0&&t.rem<=60);el.classList.toggle('paused',!t.running)})}
 let actx=null;
 function unlockAudio(){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function bell(n){const t0=actx.currentTime,base=523.25,P=[[1,1,3.2],[2,.6,2.4],[2.76,.45,1.8],[4.07,.3,1.2],[5.4,.2,.9],[8.93,.1,.5]];
+  for(let k=0;k<n;k++){const s=t0+k*1.3;P.forEach(([r,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=base*r;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a*0.35,s+0.005);g.gain.exponentialRampToValueAtTime(0.0001,s+d);o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+d+0.05)})}}
 function siren(sec,force){
   if(!cfg.sound&&!force)return;unlockAudio();if(!actx)return;
+  if(cfg.snd==='bell'){bell(sec<3?1:sec<4.5?2:3);return}
   const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
   o.type='square';o.frequency.setValueAtTime(600,t0);
   for(let t=0,up=true;t<sec;t+=0.5,up=!up)o.frequency.linearRampToValueAtTime(up?1300:600,t0+t+0.5);
@@ -252,12 +256,12 @@ $('start').onclick=start;
 /* ---------- options panel ---------- */
 const kn=k=>k===' '?'Space':k;
 function buildKeys(){const box=$('keys');box.innerHTML='';Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span>'+LABELS[a]+'</span>';const b=document.createElement('button');b.className='key sec';b.textContent=kn(cfg.keys[a]);b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};r.appendChild(b);box.appendChild(r)})}
-function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_sound').checked=cfg.sound;$('o_link').checked=cfg.link;buildKeys()}
+function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_sound').checked=cfg.sound;$('o_snd').value=cfg.snd;$('o_link').checked=cfg.link;buildKeys()}
 function togglePanel(){const p=$('panel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')syncPanel()}
 [0,1].forEach(i=>{$('plab'+i).oninput=e=>{cfg.t[i].label=e.target.value;save();drawTimers()};$('pmin'+i).onchange=e=>{cfg.t[i].mins=Math.max(1,parseInt(e.target.value)||1);e.target.value=cfg.t[i].mins;save()}});
 [['o_count','count'],['o_warn','warn'],['o_sound','sound'],['o_link','link']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimers();updateCount()});
 document.querySelectorAll('#viewRow [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-$('testSiren').onclick=()=>siren(2.5,true);$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
+$('o_snd').onchange=e=>{cfg.snd=e.target.value;save();siren(2.5,true)};$('testSiren').onclick=()=>siren(2.5,true);$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
 $('close').onclick=()=>{clearInterval(loop);$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';if(document.fullscreenElement)document.exitFullscreen()};
 window.addEventListener('resize',()=>{fit();renderPdf()});
 
