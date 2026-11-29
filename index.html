@@ -147,7 +147,7 @@ function bell(n){const t0=actx.currentTime,base=523.25,P=[[1,1,3.2],[2,.6,2.4],[
   for(let k=0;k<n;k++){const s=t0+k*1.3;P.forEach(([r,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=base*r;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a*0.35,s+0.005);g.gain.exponentialRampToValueAtTime(0.0001,s+d);o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+d+0.05)})}}
 function siren(sec,force){
   if(!cfg.sound&&!force)return;unlockAudio();if(!actx)return;
-  if(cfg.snd==='bell'){bell(sec<3?1:sec<4.5?2:3);return}
+  if(cfg.snd==='bell'){bell(3);return}
   const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
   o.type='square';o.frequency.setValueAtTime(600,t0);
   for(let t=0,up=true;t<sec;t+=0.5,up=!up)o.frequency.linearRampToValueAtTime(up?1300:600,t0+t+0.5);
