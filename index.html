@@ -49,7 +49,7 @@ button.sm{padding:4px 8px;font-size:.85rem}
 #stage{position:absolute;left:50%;top:50%;transform-origin:center center}
 #stage .pptx-preview-wrapper{background:none!important;height:auto!important;overflow:visible!important;margin:0!important}
 #stage .pptx-preview-wrapper>*{margin:0!important}
-#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
+#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5;transform:scale(var(--ts,1));transform-origin:top right}
 .t{display:none;align-items:center;gap:12px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.72);color:var(--ok)}
 .t .lab{font-size:1rem;color:#fff;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t .tm{font:700 2rem/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
@@ -109,6 +109,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
     <h3>Timers</h3>
     <div class="trow"><span class="kb">A</span><input type="text" id="plab0" maxlength="40"><input type="number" id="pmin0" min="1" max="600"></div>
     <div class="trow"><span class="kb">B</span><input type="text" id="plab1" maxlength="40"><input type="number" id="pmin1" min="1" max="600"></div>
+    <div class="row"><span>Timer size</span><input type="range" id="o_size" min="0.6" max="4" step="0.1" style="flex:1;max-width:220px"></div>
     <h3>Toggles</h3>
     <label class="sw">Show slide / page number <input type="checkbox" id="o_count"></label>
     <label class="sw">Warning colour in last minute <input type="checkbox" id="o_warn"></label>
@@ -130,7 +131,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
 const $=id=>document.getElementById(id);
 const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pdfPrev:'ArrowUp',pdfNext:'ArrowDown',timerA:'a',timerB:'b',pause:'p',reset:'r',plus:']',minus:'[',view:'v',count:'n',black:'k',list:'x',full:'f',settings:'s'};
 const LABELS={next:'Next slide',prev:'Previous slide',pdfPrev:'Previous PDF page',pdfNext:'Next PDF page',timerA:'Timer A show / start',timerB:'Timer B show / start',pause:'Pause / resume timers',reset:'Reset timers',plus:'Add 1 minute',minus:'Remove 1 minute',view:'Cycle view (PPTX / PDF / both)',count:'Toggle slide number',black:'Black screen',list:'Show file list / go to next file',full:'Fullscreen',settings:'Open options'};
-let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,sound:true,snd:'siren',keys:{...DEF_KEYS}};
+let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,sound:true,snd:'siren',tsize:1,keys:{...DEF_KEYS}};
 try{const s=JSON.parse(localStorage.getItem('pptxPresenter2')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
 if(cfg.keys.black==='x')cfg.keys.black='k';
 const save=()=>{try{localStorage.setItem('pptxPresenter2',JSON.stringify(cfg))}catch(e){}};
@@ -256,11 +257,13 @@ $('start').onclick=start;
 /* ---------- options panel ---------- */
 const kn=k=>k===' '?'Space':k;
 function buildKeys(){const box=$('keys');box.innerHTML='';Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span>'+LABELS[a]+'</span>';const b=document.createElement('button');b.className='key sec';b.textContent=kn(cfg.keys[a]);b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};r.appendChild(b);box.appendChild(r)})}
-function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_sound').checked=cfg.sound;$('o_snd').value=cfg.snd;$('o_link').checked=cfg.link;buildKeys()}
+function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_sound').checked=cfg.sound;$('o_snd').value=cfg.snd;$('o_size').value=cfg.tsize;$('o_link').checked=cfg.link;buildKeys()}
 function togglePanel(){const p=$('panel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')syncPanel()}
 [0,1].forEach(i=>{$('plab'+i).oninput=e=>{cfg.t[i].label=e.target.value;save();drawTimers()};$('pmin'+i).onchange=e=>{cfg.t[i].mins=Math.max(1,parseInt(e.target.value)||1);e.target.value=cfg.t[i].mins;save()}});
 [['o_count','count'],['o_warn','warn'],['o_sound','sound'],['o_link','link']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimers();updateCount()});
 document.querySelectorAll('#viewRow [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function applySize(){$('hud').style.setProperty('--ts',cfg.tsize)}applySize();
+$('o_size').oninput=e=>{cfg.tsize=parseFloat(e.target.value)||1;save();applySize()};
 $('o_snd').onchange=e=>{cfg.snd=e.target.value;save();siren(2.5,true)};$('testSiren').onclick=()=>siren(2.5,true);$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
 $('close').onclick=()=>{clearInterval(loop);$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';if(document.fullscreenElement)document.exitFullscreen()};
 window.addEventListener('resize',()=>{fit();renderPdf()});
