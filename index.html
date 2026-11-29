@@ -112,6 +112,8 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
     <h3>Toggles</h3>
     <label class="sw">Show slide / page number <input type="checkbox" id="o_count"></label>
     <label class="sw">Warning colour in last minute <input type="checkbox" id="o_warn"></label>
+    <label class="sw">Loud siren at 1 min left, 0 and −1 min <input type="checkbox" id="o_sound"></label>
+    <div class="row"><span>Test the siren</span><button class="sec" id="testSiren">Play</button></div>
     <label class="sw">PDF page matches slide number (off: steps together) <input type="checkbox" id="o_link"></label>
     <div id="viewRow" class="row"><span>View</span><span><button class="sec" data-m="both">Both</button> <button class="sec" data-m="ppt">PPTX</button> <button class="sec" data-m="pdf">PDF</button></span></div>
     <h3>Keys <span style="text-transform:none">(click, then press a key)</span></h3>
@@ -127,7 +129,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;
 const $=id=>document.getElementById(id);
 const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pdfPrev:'ArrowUp',pdfNext:'ArrowDown',timerA:'a',timerB:'b',pause:'p',reset:'r',plus:']',minus:'[',view:'v',count:'n',black:'k',list:'x',full:'f',settings:'s'};
 const LABELS={next:'Next slide',prev:'Previous slide',pdfPrev:'Previous PDF page',pdfNext:'Next PDF page',timerA:'Timer A show / start',timerB:'Timer B show / start',pause:'Pause / resume timers',reset:'Reset timers',plus:'Add 1 minute',minus:'Remove 1 minute',view:'Cycle view (PPTX / PDF / both)',count:'Toggle slide number',black:'Black screen',list:'Show file list / go to next file',full:'Fullscreen',settings:'Open options'};
-let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,keys:{...DEF_KEYS}};
+let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,sound:true,keys:{...DEF_KEYS}};
 try{const s=JSON.parse(localStorage.getItem('pptxPresenter2')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
 if(cfg.keys.black==='x')cfg.keys.black='k';
 const save=()=>{try{localStorage.setItem('pptxPresenter2',JSON.stringify(cfg))}catch(e){}};
@@ -138,11 +140,25 @@ const T=[{id:'tA',shown:false,running:false,rem:0},{id:'tB',shown:false,running:
 /* ---------- timers ---------- */
 function fmt(s){const n=s<0,a=Math.abs(Math.floor(s));return(n?'−':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')}
 function drawTimers(){T.forEach((t,i)=>{const el=$(t.id);el.style.display=t.shown?'flex':'none';el.querySelector('.lab').textContent=cfg.t[i].label||('Timer '+'AB'[i]);el.querySelector('.tm').textContent=fmt(t.rem);el.classList.toggle('neg',t.rem<0);el.classList.toggle('warn',cfg.warn&&t.rem>=0&&t.rem<=60);el.classList.toggle('paused',!t.running)})}
-function startLoop(){clearInterval(loop);last=performance.now();loop=setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;T.forEach(t=>{if(t.running)t.rem-=d});drawTimers()},200)}
-function keyTimer(i){const t=T[i];if(!t.shown){t.shown=true;t.rem=cfg.t[i].mins*60;t.running=true;toast('Timer '+'AB'[i]+' started')}else{t.shown=false;t.running=false;toast('Timer '+'AB'[i]+' hidden')}drawTimers()}
+let actx=null;
+function unlockAudio(){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function siren(sec,force){
+  if(!cfg.sound&&!force)return;unlockAudio();if(!actx)return;
+  const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
+  o.type='square';o.frequency.setValueAtTime(600,t0);
+  for(let t=0,up=true;t<sec;t+=0.5,up=!up)o.frequency.linearRampToValueAtTime(up?1300:600,t0+t+0.5);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+0.03);g.gain.setValueAtTime(1,t0+sec-0.05);g.gain.linearRampToValueAtTime(0,t0+sec);
+  o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+sec+0.05)}
+function syncFlags(t){t.f={w:t.rem<=60,z:t.rem<=0,n:t.rem<=-60}}
+function alerts(t,i){const f=t.f||(syncFlags(t),t.f),n='Timer '+'AB'[i];
+  if(!f.w&&t.rem<=60){f.w=true;siren(2.5);toast(n+': 1 minute left')}
+  if(!f.z&&t.rem<=0){f.z=true;siren(4);toast(n+': time is up')}
+  if(!f.n&&t.rem<=-60){f.n=true;siren(5);toast(n+': 1 minute over')}}
+function startLoop(){clearInterval(loop);last=performance.now();loop=setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;T.forEach((t,i)=>{if(t.running){t.rem-=d;alerts(t,i)}});drawTimers()},200)}
+function keyTimer(i){const t=T[i];if(!t.shown){t.shown=true;t.rem=cfg.t[i].mins*60;syncFlags(t);t.running=true;unlockAudio();toast('Timer '+'AB'[i]+' started')}else{t.shown=false;t.running=false;toast('Timer '+'AB'[i]+' hidden')}drawTimers()}
 function pauseAll(){const v=T.filter(t=>t.shown);if(!v.length)return;const run=v.some(t=>t.running);v.forEach(t=>t.running=!run);toast(run?'Paused':'Resumed');drawTimers()}
-function resetAll(){T.forEach((t,i)=>{if(t.shown)t.rem=cfg.t[i].mins*60});toast('Timers reset');drawTimers()}
-function addAll(s){T.forEach(t=>{if(t.shown)t.rem+=s});drawTimers();toast((s>0?'+':'−')+'1 minute')}
+function resetAll(){T.forEach((t,i)=>{if(t.shown){t.rem=cfg.t[i].mins*60;syncFlags(t)}});toast('Timers reset');drawTimers()}
+function addAll(s){T.forEach(t=>{if(t.shown){t.rem+=s;syncFlags(t)}});drawTimers();toast((s>0?'+':'−')+'1 minute')}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1300)}
 
 /* ---------- layout / slides / pdf ---------- */
@@ -208,7 +224,7 @@ async function start(){
   if(steps.some(s=>s.f)&&!window.pdfjsLib){$('err').textContent='The PDF renderer failed to load. Check your connection.';return}
   if(steps.some(s=>s.p)&&!window.pptxPreview){$('err').textContent='The PPTX renderer failed to load. Check your connection.';return}
   $('show').style.display='block';$('home').style.display='none';
-  T.forEach(t=>{t.shown=false;t.running=false;t.rem=0});drawTimers();startLoop();
+  unlockAudio();T.forEach(t=>{t.shown=false;t.running=false;t.rem=0});drawTimers();startLoop();
   if(!(await loadStep(0))){clearInterval(loop);$('show').style.display='none';$('home').style.display='flex';$('err').textContent='Could not read the first file. It may be corrupted or unsupported.'}}
 
 /* file list overlay */
@@ -236,12 +252,12 @@ $('start').onclick=start;
 /* ---------- options panel ---------- */
 const kn=k=>k===' '?'Space':k;
 function buildKeys(){const box=$('keys');box.innerHTML='';Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span>'+LABELS[a]+'</span>';const b=document.createElement('button');b.className='key sec';b.textContent=kn(cfg.keys[a]);b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};r.appendChild(b);box.appendChild(r)})}
-function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_link').checked=cfg.link;buildKeys()}
+function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_sound').checked=cfg.sound;$('o_link').checked=cfg.link;buildKeys()}
 function togglePanel(){const p=$('panel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')syncPanel()}
 [0,1].forEach(i=>{$('plab'+i).oninput=e=>{cfg.t[i].label=e.target.value;save();drawTimers()};$('pmin'+i).onchange=e=>{cfg.t[i].mins=Math.max(1,parseInt(e.target.value)||1);e.target.value=cfg.t[i].mins;save()}});
-[['o_count','count'],['o_warn','warn'],['o_link','link']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimers();updateCount()});
+[['o_count','count'],['o_warn','warn'],['o_sound','sound'],['o_link','link']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimers();updateCount()});
 document.querySelectorAll('#viewRow [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
+$('testSiren').onclick=()=>siren(2.5,true);$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
 $('close').onclick=()=>{clearInterval(loop);$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';if(document.fullscreenElement)document.exitFullscreen()};
 window.addEventListener('resize',()=>{fit();renderPdf()});
 
