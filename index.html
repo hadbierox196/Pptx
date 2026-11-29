@@ -8,159 +8,269 @@
 :root{--bg:#0e0f12;--panel:#1a1c21;--text:#f2f3f5;--muted:#9aa0aa;--accent:#4f8cff;--danger:#ff4d4f;--warn:#ffb020;--ok:#3ddc84;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f4f6;--panel:#fff;--text:#14161a;--muted:#5b616b;color-scheme:light}}
 *{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-#home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
-#drop{width:min(560px,100%);border:2px dashed var(--muted);border-radius:16px;padding:48px 24px;cursor:pointer;background:var(--panel)}
-#drop.over{border-color:var(--accent)}
+#home{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px;text-align:center}
+.wrap{width:min(640px,100%);display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:1.6rem}
 p{margin:0;color:var(--muted)}
-button,.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:2px dashed var(--muted);border-radius:14px;padding:26px 12px;cursor:pointer;background:var(--panel);word-break:break-word}
+.card.over{border-color:var(--accent)}
+.card.ok{border-style:solid;border-color:var(--ok)}
+.card small{display:block;color:var(--muted);margin-top:6px}
+.box{background:var(--panel);border-radius:14px;padding:14px;text-align:left}
+.box h3{margin:0 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.trow{display:grid;grid-template-columns:34px 1fr 86px;gap:8px;align-items:center;margin:6px 0}
+.kb{background:var(--accent);color:#fff;border-radius:6px;text-align:center;font:700 1rem ui-monospace,monospace;padding:6px 0}
+input[type=text],input[type=number]{width:100%;padding:8px;border-radius:8px;border:1px solid var(--muted);background:var(--bg);color:var(--text);font-size:1rem}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:1rem;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
 button.sec{background:var(--panel);color:var(--text);border:1px solid var(--muted)}
 #err{color:var(--danger);min-height:1.2em}
+.item{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid rgba(128,128,128,.25)}
+.item.joined{margin-left:22px}
+.item .nm{flex:1;word-break:break-all;text-align:left}
+.badge{background:var(--accent);color:#fff;border-radius:6px;padding:2px 6px;font-size:.7rem;font-weight:700}
+button.sm{padding:4px 8px;font-size:.85rem}
+#plist{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.pbox{background:var(--panel);color:var(--text);border-radius:14px;padding:18px;width:min(520px,100%);max-height:80vh;overflow:auto}
+.pbox h2{margin:0 0 4px;font-size:1.1rem}
+.pbox p{font-size:.85rem;margin-bottom:10px}
+.pi{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;border:2px solid transparent;word-break:break-all}
+.pi.sel{border-color:var(--accent)}
+.pi.cur{color:var(--ok)}
 #show{position:fixed;inset:0;background:#000;display:none}
-#view{position:absolute;inset:0;overflow:hidden}
+#panes{position:absolute;inset:0;display:flex}
+@media (max-aspect-ratio:1/1){#panes{flex-direction:column}}
+#pptPane{position:relative;flex:3;overflow:hidden;background:#000}
+#pdfPane{position:relative;flex:2;overflow:hidden;background:#3a3d44;display:flex;align-items:center;justify-content:center}
 #stage{position:absolute;left:50%;top:50%;transform-origin:center center}
 #stage .pptx-preview-wrapper{background:none!important;height:auto!important;overflow:visible!important;margin:0!important}
 #stage .pptx-preview-wrapper>*{margin:0!important}
-#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:10px;align-items:center;z-index:5}
-#timer{font:700 2rem/1 ui-monospace,Menlo,Consolas,monospace;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.65);color:var(--ok);font-variant-numeric:tabular-nums}
-#timer.warn{color:var(--warn)}
-#timer.neg{color:var(--danger)}
-#timer.paused{opacity:.55}
-#count{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:8px;font-size:.9rem;z-index:5}
+#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
+.t{display:none;align-items:center;gap:12px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.72);color:var(--ok)}
+.t .lab{font-size:1rem;color:#fff;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t .tm{font:700 2rem/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.t.warn .tm{color:var(--warn)}
+.t.neg .tm{color:var(--danger)}
+.t.paused{opacity:.55}
+#count{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;color:#fff;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:.9rem;z-index:5}
 #black{position:absolute;inset:0;background:#000;display:none;z-index:4}
-#toast{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9}
-#panel{position:absolute;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--panel);color:var(--text);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px;overflow:auto;display:none;z-index:8;box-shadow:-8px 0 24px rgba(0,0,0,.4)}
-#panel h2{font-size:1.1rem;margin:0 0 12px}
+#toast{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9}
+#panel{position:absolute;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--panel);color:var(--text);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px;overflow:auto;display:none;z-index:8;box-shadow:-8px 0 24px rgba(0,0,0,.4)}
+#panel h2{font-size:1.1rem;margin:0 0 6px}
 #panel h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
-input[type=number]{width:90px;padding:6px 8px;border-radius:6px;border:1px solid var(--muted);background:var(--bg);color:var(--text);font-size:1rem}
 .key{min-width:92px;background:var(--bg);color:var(--text);border:1px solid var(--muted);padding:6px 10px;font-family:ui-monospace,monospace;font-size:.9rem}
 .key.listen{border-color:var(--accent);color:var(--accent)}
 label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;cursor:pointer}
 </style>
 </head>
 <body>
-<div id="home">
+<div id="home"><div class="wrap">
   <h1>PPTX Presenter</h1>
-  <p>Upload a PowerPoint to present it full window with a countdown timer.</p>
-  <div id="drop"><strong>Click or drop a .pptx file here</strong><p style="margin-top:6px">Everything stays in your browser</p></div>
-  <input id="file" type="file" accept=".pptx" hidden>
-  <div class="row" style="justify-content:center">
-    <label for="mins0">Timer length (minutes)</label>
-    <input id="mins0" type="number" min="1" max="600" step="1">
+  <p>Add a PowerPoint, a PDF, or both. Present them full window with two keyboard timers.</p>
+  <div class="cards">
+    <div class="card" id="dropP"><strong>+ Add PPTX files</strong><small>Click or drop, several allowed</small></div>
+    <div class="card" id="dropF"><strong>+ Add PDF files</strong><small>Click or drop, several allowed</small></div>
   </div>
+  <input id="fileP" type="file" accept=".pptx" multiple hidden>
+  <input id="fileF" type="file" accept=".pdf,application/pdf" multiple hidden>
+  <div id="items" class="box" style="display:none"></div>
+  <div class="box">
+    <h3>Timers</h3>
+    <div class="trow"><span class="kb">A</span><input type="text" id="lab0" placeholder="What is timer A for?" maxlength="40"><input type="number" id="min0" min="1" max="600" title="Minutes"></div>
+    <div class="trow"><span class="kb">B</span><input type="text" id="lab1" placeholder="What is timer B for?" maxlength="40"><input type="number" id="min1" min="1" max="600" title="Minutes"></div>
+    <p style="font-size:.85rem">Type a label and the length in minutes. During the show press A or B to show and start a timer (press again to hide it).</p>
+  </div>
+  <button id="start" disabled>Start presenting</button>
   <div id="err"></div>
-</div>
+  <p style="font-size:.85rem">In the show: ← → slides · ↑ ↓ PDF pages · A / B timers · P pause · R reset · V view · X file list / next file · S options</p>
+</div></div>
 
 <div id="show">
-  <div id="view"><div id="stage"></div></div>
+  <div id="panes">
+    <div id="pptPane"><div id="stage"></div></div>
+    <div id="pdfPane"><canvas id="pdfCanvas"></canvas></div>
+  </div>
   <div id="black"></div>
-  <div id="hud"><div id="timer">00:00</div></div>
+  <div id="plist"></div>
+  <div id="hud">
+    <div class="t" id="tA"><span class="lab"></span><span class="tm">00:00</span></div>
+    <div class="t" id="tB"><span class="lab"></span><span class="tm">00:00</span></div>
+  </div>
   <div id="count"></div>
   <div id="toast"></div>
   <div id="panel">
-    <h2>Options <span style="font-weight:400;color:var(--muted)">(press the settings key to close)</span></h2>
-    <div class="row"><span>Timer length (min)</span><input id="mins" type="number" min="1" max="600" step="1"></div>
+    <h2>Options</h2>
+    <p style="font-size:.85rem">Press the options key again to close.</p>
+    <h3>Timers</h3>
+    <div class="trow"><span class="kb">A</span><input type="text" id="plab0" maxlength="40"><input type="number" id="pmin0" min="1" max="600"></div>
+    <div class="trow"><span class="kb">B</span><input type="text" id="plab1" maxlength="40"><input type="number" id="pmin1" min="1" max="600"></div>
     <h3>Toggles</h3>
-    <label class="sw">Show timer <input type="checkbox" id="o_timer"></label>
-    <label class="sw">Show slide number <input type="checkbox" id="o_count"></label>
-    <label class="sw">Auto-start timer <input type="checkbox" id="o_auto"></label>
-    <label class="sw">Warn colour in last minute <input type="checkbox" id="o_warn"></label>
+    <label class="sw">Show slide / page number <input type="checkbox" id="o_count"></label>
+    <label class="sw">Warning colour in last minute <input type="checkbox" id="o_warn"></label>
+    <label class="sw">PDF page matches slide number (off: steps together) <input type="checkbox" id="o_link"></label>
+    <div id="viewRow" class="row"><span>View</span><span><button class="sec" data-m="both">Both</button> <button class="sec" data-m="ppt">PPTX</button> <button class="sec" data-m="pdf">PDF</button></span></div>
     <h3>Keys <span style="text-transform:none">(click, then press a key)</span></h3>
     <div id="keys"></div>
     <div class="row" style="margin-top:14px"><button class="sec" id="resetKeys">Reset keys</button><button class="sec" id="close">Exit to upload</button></div>
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptx-preview@1.0.5/dist/pptx-preview.umd.js"></script>
 <script>
 (function(){
-const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pause:' ',reset:'r',timer:'t',count:'n',black:'b',full:'f',plus:']',minus:'[',settings:'s'};
-const LABELS={next:'Next slide',prev:'Previous slide',pause:'Start / pause timer',reset:'Reset timer',timer:'Toggle timer',count:'Toggle slide number',black:'Black screen',full:'Fullscreen',plus:'Add 1 minute',minus:'Remove 1 minute',settings:'Open options'};
-let cfg={mins:20,timer:true,count:true,auto:true,warn:true,keys:{...DEF_KEYS}};
-try{const s=JSON.parse(localStorage.getItem('pptxPresenter')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
-const save=()=>{try{localStorage.setItem('pptxPresenter',JSON.stringify(cfg))}catch(e){}};
 const $=id=>document.getElementById(id);
-let slides=[],idx=0,total=0,remaining=0,running=false,last=0,tick=null,listening=null,sw=1280,sh=720;
+const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pdfPrev:'ArrowUp',pdfNext:'ArrowDown',timerA:'a',timerB:'b',pause:'p',reset:'r',plus:']',minus:'[',view:'v',count:'n',black:'k',list:'x',full:'f',settings:'s'};
+const LABELS={next:'Next slide',prev:'Previous slide',pdfPrev:'Previous PDF page',pdfNext:'Next PDF page',timerA:'Timer A show / start',timerB:'Timer B show / start',pause:'Pause / resume timers',reset:'Reset timers',plus:'Add 1 minute',minus:'Remove 1 minute',view:'Cycle view (PPTX / PDF / both)',count:'Toggle slide number',black:'Black screen',list:'Show file list / go to next file',full:'Fullscreen',settings:'Open options'};
+let cfg={t:[{label:'Talk',mins:20},{label:'Q&A',mins:5}],count:true,warn:true,link:true,keys:{...DEF_KEYS}};
+try{const s=JSON.parse(localStorage.getItem('pptxPresenter2')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
+if(cfg.keys.black==='x')cfg.keys.black='k';
+const save=()=>{try{localStorage.setItem('pptxPresenter2',JSON.stringify(cfg))}catch(e){}};
 
-function fmt(s){const n=s<0,a=Math.abs(Math.floor(s));const m=Math.floor(a/60),r=a%60;return(n?'−':'')+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')}
-function drawTimer(){const t=$('timer');t.textContent=fmt(remaining);t.classList.toggle('neg',remaining<0);t.classList.toggle('warn',cfg.warn&&remaining>=0&&remaining<=60);t.classList.toggle('paused',!running);t.style.display=cfg.timer?'block':'none'}
-function startTimer(){if(running)return;running=true;last=performance.now();clearInterval(tick);tick=setInterval(()=>{const n=performance.now();remaining-=(n-last)/1000;last=n;drawTimer()},200);drawTimer()}
-function pauseTimer(){running=false;clearInterval(tick);drawTimer()}
-function resetTimer(){remaining=cfg.mins*60;drawTimer()}
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1400)}
+let items=[],steps=[],stepIdx=0,listOpen=false,listSel=0,slides=[],idx=0,pdf=null,pIdx=0,hasPpt=false,hasPdf=false,mode='both',sw=1280,sh=720,rtok=0,listening=null,last=0,loop=null;
+const T=[{id:'tA',shown:false,running:false,rem:0},{id:'tB',shown:false,running:false,rem:0}];
 
-function fit(){const v=$('view'),s=Math.min(v.clientWidth/sw,v.clientHeight/sh);const st=$('stage');st.style.width=sw+'px';st.style.height=sh+'px';st.style.transform='translate(-50%,-50%) scale('+s+')'}
-function go(i){if(!slides.length)return;idx=Math.max(0,Math.min(slides.length-1,i));slides.forEach((el,k)=>el.style.display=k===idx?'block':'none');$('count').textContent=(idx+1)+' / '+slides.length;$('count').style.display=cfg.count?'block':'none'}
+/* ---------- timers ---------- */
+function fmt(s){const n=s<0,a=Math.abs(Math.floor(s));return(n?'−':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')}
+function drawTimers(){T.forEach((t,i)=>{const el=$(t.id);el.style.display=t.shown?'flex':'none';el.querySelector('.lab').textContent=cfg.t[i].label||('Timer '+'AB'[i]);el.querySelector('.tm').textContent=fmt(t.rem);el.classList.toggle('neg',t.rem<0);el.classList.toggle('warn',cfg.warn&&t.rem>=0&&t.rem<=60);el.classList.toggle('paused',!t.running)})}
+function startLoop(){clearInterval(loop);last=performance.now();loop=setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;T.forEach(t=>{if(t.running)t.rem-=d});drawTimers()},200)}
+function keyTimer(i){const t=T[i];if(!t.shown){t.shown=true;t.rem=cfg.t[i].mins*60;t.running=true;toast('Timer '+'AB'[i]+' started')}else{t.shown=false;t.running=false;toast('Timer '+'AB'[i]+' hidden')}drawTimers()}
+function pauseAll(){const v=T.filter(t=>t.shown);if(!v.length)return;const run=v.some(t=>t.running);v.forEach(t=>t.running=!run);toast(run?'Paused':'Resumed');drawTimers()}
+function resetAll(){T.forEach((t,i)=>{if(t.shown)t.rem=cfg.t[i].mins*60});toast('Timers reset');drawTimers()}
+function addAll(s){T.forEach(t=>{if(t.shown)t.rem+=s});drawTimers();toast((s>0?'+':'−')+'1 minute')}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1300)}
 
-async function load(file){
-  $('err').textContent='';
-  if(!file||!/\.pptx$/i.test(file.name)){$('err').textContent='Please choose a .pptx file.';return}
-  if(!window.pptxPreview){$('err').textContent='The renderer failed to load. Check your connection and retry.';return}
-  cfg.mins=Math.max(1,parseInt($('mins0').value)||20);save();
+/* ---------- layout / slides / pdf ---------- */
+function fit(){const p=$('pptPane'),s=Math.min(p.clientWidth/sw,p.clientHeight/sh)||1,st=$('stage');st.style.width=sw+'px';st.style.height=sh+'px';st.style.transform='translate(-50%,-50%) scale('+s+')'}
+function updateCount(){const a=[];if(hasPpt)a.push('Slide '+(idx+1)+' / '+slides.length);if(hasPdf)a.push('PDF '+(pIdx+1)+' / '+pdf.numPages);const c=$('count');c.textContent=a.join('  ·  ');c.style.display=cfg.count?'block':'none'}
+function go(i){if(!slides.length)return;idx=Math.max(0,Math.min(slides.length-1,i));slides.forEach((el,k)=>el.style.display=k===idx?'block':'none');updateCount()}
+function pdfGo(i){if(!pdf)return;pIdx=Math.max(0,Math.min(pdf.numPages-1,i));updateCount();renderPdf()}
+async function renderPdf(){
+  const pane=$('pdfPane');if(!pdf||pane.style.display==='none')return;const tok=++rtok;
+  const page=await pdf.getPage(pIdx+1),w=pane.clientWidth,h=pane.clientHeight,v0=page.getViewport({scale:1});
+  const s=Math.min(w/v0.width,h/v0.height),dpr=window.devicePixelRatio||1,vp=page.getViewport({scale:s*dpr});
+  const tmp=document.createElement('canvas');tmp.width=vp.width;tmp.height=vp.height;
+  await page.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;
+  if(tok!==rtok)return;const c=$('pdfCanvas');c.width=tmp.width;c.height=tmp.height;c.style.width=vp.width/dpr+'px';c.style.height=vp.height/dpr+'px';c.getContext('2d').drawImage(tmp,0,0)}
+function setMode(m){mode=m;$('pptPane').style.display=hasPpt&&m!=='pdf'?'block':'none';$('pdfPane').style.display=hasPdf&&m!=='ppt'?'flex':'none';requestAnimationFrame(()=>{fit();renderPdf()})}
+function cycleView(){if(!(hasPpt&&hasPdf)){toast('Load both a PPTX and a PDF to switch views');return}const o=['both','ppt','pdf'];setMode(o[(o.indexOf(mode)+1)%3]);toast('View: '+mode)}
+function nav(d){const pp=hasPpt&&mode!=='pdf',pf=hasPdf&&mode!=='ppt';
+  if(pp){go(idx+d);if(hasPdf)pdfGo(cfg.link?idx:pIdx+d)}else if(pf){pdfGo(pIdx+d);if(hasPpt)go(cfg.link?pIdx:idx+d)}}
+
+/* ---------- playlist / start ---------- */
+const kindOf=f=>/\.pptx$/i.test(f.name)?'pptx':/\.pdf$/i.test(f.name)?'pdf':null;
+function sanitize(){items.forEach((it,i)=>{if(it.join&&(i===0||items[i-1].join||items[i-1].type===it.type))it.join=false})}
+function buildSteps(){const g=[];items.forEach(it=>{if(it.join&&g.length)g[g.length-1].push(it);else g.push([it])});
+  return g.map(x=>{const p=x.find(y=>y.type==='pptx'),f=x.find(y=>y.type==='pdf');return{p:p?p.file:null,f:f?f.file:null,name:x.map(y=>y.file.name).join(' + ')}})}
+function renderItems(){
+  sanitize();const box=$('items');box.style.display=items.length?'block':'none';box.innerHTML='';
+  const h=document.createElement('h3');h.textContent='Order of files ('+items.length+')';box.appendChild(h);
+  items.forEach((it,i)=>{
+    const r=document.createElement('div');r.className='item'+(it.join?' joined':'');
+    const bd=document.createElement('span');bd.className='badge';bd.textContent=it.type.toUpperCase();
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=it.file.name;r.append(bd,nm);
+    const mk=(t,title,fn,dis)=>{const b=document.createElement('button');b.className='sec sm';b.textContent=t;b.title=title;b.disabled=!!dis;b.onclick=fn;r.appendChild(b)};
+    const can=i>0&&!items[i-1].join&&items[i-1].type!==it.type&&!(items[i+1]&&items[i+1].join);
+    if(it.join||can)mk(it.join?'⇆ side by side':'⇆','Show side by side with the previous file',()=>{it.join=!it.join;renderItems()});
+    mk('▲','Move up',()=>{[items[i-1],items[i]]=[items[i],items[i-1]];renderItems()},i===0);
+    mk('▼','Move down',()=>{[items[i+1],items[i]]=[items[i],items[i+1]];renderItems()},i===items.length-1);
+    mk('✕','Remove',()=>{items.splice(i,1);renderItems()});
+    box.appendChild(r)});
+  if(items.length>1){const n=document.createElement('p');n.style.fontSize='.8rem';n.style.marginTop='8px';n.textContent='Use ⇆ to show a PDF and a PPTX together as one step.';box.appendChild(n)}
+  $('start').disabled=!items.length}
+function addFiles(list){let bad=false;Array.from(list).forEach(f=>{const t=kindOf(f);if(t)items.push({file:f,type:t,join:false});else bad=true});$('err').textContent=bad?'Only .pptx and .pdf files are supported.':'';renderItems()}
+
+async function loadStep(n){
+  const s=steps[n];stepIdx=n;rtok++;toast('Loading '+s.name+'…');
+  hasPpt=hasPdf=false;slides=[];pdf=null;idx=pIdx=0;$('stage').innerHTML='';
   try{
-    const buf=await file.arrayBuffer();
-    const st=$('stage');st.innerHTML='';
-    $('show').style.display='block';$('home').style.display='none';
-    const pv=pptxPreview.init(st,{width:1280,height:720,mode:'list'});
-    await pv.preview(buf);
-    const wrap=st.querySelector('.pptx-preview-wrapper')||st.firstElementChild;
-    let kids=Array.from(wrap.children).filter(c=>/slide/i.test(c.className));
-    if(!kids.length)kids=Array.from(wrap.children);
-    slides=kids;
-    const f=slides[0];sw=f.offsetWidth||1280;sh=f.offsetHeight||720;
-    fit();go(0);resetTimer();pauseTimer();if(cfg.auto)startTimer();
-  }catch(e){
-    console.error(e);$('show').style.display='none';$('home').style.display='flex';
-    $('err').textContent='Could not render that file. It may be corrupted or use unsupported features.';
-  }
-}
+    if(s.p){
+      const st=$('stage');
+      const pv=pptxPreview.init(st,{width:1280,height:720,mode:'list'});
+      await pv.preview(await s.p.arrayBuffer());
+      const wrap=st.querySelector('.pptx-preview-wrapper')||st.firstElementChild;
+      let k=Array.from(wrap.children).filter(c=>/slide/i.test(c.className));if(!k.length)k=Array.from(wrap.children);
+      slides=k;sw=k[0].offsetWidth||1280;sh=k[0].offsetHeight||720;hasPpt=true}
+    if(s.f){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      pdf=await pdfjsLib.getDocument({data:await s.f.arrayBuffer()}).promise;hasPdf=true}
+  }catch(e){console.error(e);toast('Could not load '+s.name);return false}
+  setMode(hasPpt&&hasPdf?'both':hasPpt?'ppt':'pdf');go(0);updateCount();
+  $('viewRow').style.display=hasPpt&&hasPdf?'flex':'none';$('o_link').parentElement.style.display=hasPpt&&hasPdf?'flex':'none';
+  toast('Now showing: '+s.name);return true}
+async function start(){
+  $('err').textContent='';steps=buildSteps();if(!steps.length)return;
+  if(steps.some(s=>s.f)&&!window.pdfjsLib){$('err').textContent='The PDF renderer failed to load. Check your connection.';return}
+  if(steps.some(s=>s.p)&&!window.pptxPreview){$('err').textContent='The PPTX renderer failed to load. Check your connection.';return}
+  $('show').style.display='block';$('home').style.display='none';
+  T.forEach(t=>{t.shown=false;t.running=false;t.rem=0});drawTimers();startLoop();
+  if(!(await loadStep(0))){clearInterval(loop);$('show').style.display='none';$('home').style.display='flex';$('err').textContent='Could not read the first file. It may be corrupted or unsupported.'}}
 
-function keyName(k){return k===' '?'Space':k}
-function buildKeys(){const box=$('keys');box.innerHTML='';
-  Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';
-    r.innerHTML='<span>'+LABELS[a]+'</span>';
-    const b=document.createElement('button');b.className='key sec';b.textContent=keyName(cfg.keys[a]);
-    b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};
-    r.appendChild(b);box.appendChild(r)})}
-function syncPanel(){$('mins').value=cfg.mins;$('o_timer').checked=cfg.timer;$('o_count').checked=cfg.count;$('o_auto').checked=cfg.auto;$('o_warn').checked=cfg.warn;buildKeys()}
+/* file list overlay */
+function openList(){if(!steps.length)return;listOpen=true;listSel=Math.min(stepIdx+1,steps.length-1);drawList();$('plist').style.display='flex'}
+function closeList(){listOpen=false;$('plist').style.display='none'}
+function drawList(){const el=$('plist');el.innerHTML='';const box=document.createElement('div');box.className='pbox';
+  box.innerHTML='<h2>Files</h2><p></p>';box.querySelector('p').textContent='↑ ↓ choose · Enter or '+kn(cfg.keys.list)+' to open · Esc to close';
+  steps.forEach((s,i)=>{const r=document.createElement('div');r.className='pi'+(i===stepIdx?' cur':'')+(i===listSel?' sel':'');
+    const a=document.createElement('span');a.textContent=(i+1)+'. '+s.name;const b=document.createElement('span');b.textContent=i===stepIdx?'now':i===stepIdx+1?'next':'';
+    r.append(a,b);r.onclick=()=>pick(i);box.appendChild(r)});el.appendChild(box)}
+async function pick(i){closeList();if(i!==stepIdx)await loadStep(i)}
+$('plist').onclick=e=>{if(e.target===$('plist'))closeList()};
+
+/* home screen */
+$('dropP').onclick=()=>$('fileP').click();$('dropF').onclick=()=>$('fileF').click();
+$('fileP').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('fileF').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+['dropP','dropF'].forEach(id=>{const c=$(id);['dragenter','dragover'].forEach(v=>c.addEventListener(v,e=>{e.preventDefault();c.classList.add('over')}));['dragleave','drop'].forEach(v=>c.addEventListener(v,()=>c.classList.remove('over')))});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+$('start').onclick=start;
+[0,1].forEach(i=>{$('lab'+i).value=cfg.t[i].label;$('min'+i).value=cfg.t[i].mins;
+  $('lab'+i).oninput=e=>{cfg.t[i].label=e.target.value;save()};
+  $('min'+i).onchange=e=>{cfg.t[i].mins=Math.max(1,parseInt(e.target.value)||1);e.target.value=cfg.t[i].mins;save()}});
+
+/* ---------- options panel ---------- */
+const kn=k=>k===' '?'Space':k;
+function buildKeys(){const box=$('keys');box.innerHTML='';Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span>'+LABELS[a]+'</span>';const b=document.createElement('button');b.className='key sec';b.textContent=kn(cfg.keys[a]);b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};r.appendChild(b);box.appendChild(r)})}
+function syncPanel(){[0,1].forEach(i=>{$('plab'+i).value=cfg.t[i].label;$('pmin'+i).value=cfg.t[i].mins});$('o_count').checked=cfg.count;$('o_warn').checked=cfg.warn;$('o_link').checked=cfg.link;buildKeys()}
 function togglePanel(){const p=$('panel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')syncPanel()}
-
-$('mins0').value=cfg.mins;
-$('drop').onclick=()=>$('file').click();
-$('file').onchange=e=>load(e.target.files[0]);
-['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
-['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-$('drop').addEventListener('drop',e=>load(e.dataTransfer.files[0]));
-$('mins').onchange=e=>{cfg.mins=Math.max(1,parseInt(e.target.value)||20);save();resetTimer()};
-[['o_timer','timer'],['o_count','count'],['o_auto','auto'],['o_warn','warn']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimer();go(idx)});
+[0,1].forEach(i=>{$('plab'+i).oninput=e=>{cfg.t[i].label=e.target.value;save();drawTimers()};$('pmin'+i).onchange=e=>{cfg.t[i].mins=Math.max(1,parseInt(e.target.value)||1);e.target.value=cfg.t[i].mins;save()}});
+[['o_count','count'],['o_warn','warn'],['o_link','link']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimers();updateCount()});
+document.querySelectorAll('#viewRow [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 $('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
-$('close').onclick=()=>{pauseTimer();$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';$('mins0').value=cfg.mins;if(document.fullscreenElement)document.exitFullscreen()};
-window.addEventListener('resize',fit);
+$('close').onclick=()=>{clearInterval(loop);$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';if(document.fullscreenElement)document.exitFullscreen()};
+window.addEventListener('resize',()=>{fit();renderPdf()});
 
+/* ---------- keyboard ---------- */
 document.addEventListener('keydown',e=>{
-  if($('show').style.display!=='block')return;
+  if($('show').style.display!=='block'||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target&&e.target.tagName==='INPUT')return;
-  if(listening){e.preventDefault();if(e.key!=='Escape'){cfg.keys[listening]=e.key.length===1?e.key.toLowerCase():e.key;save()}listening=null;buildKeys();return}
-  const k=e.key.length===1?e.key.toLowerCase():e.key,K=cfg.keys;
-  const act=Object.keys(K).find(a=>K[a]===k);
-  if(!act)return;e.preventDefault();
-  if(act==='next')go(idx+1);
-  else if(act==='prev')go(idx-1);
-  else if(act==='pause'){running?pauseTimer():startTimer();toast(running?'Timer running':'Timer paused')}
-  else if(act==='reset'){resetTimer();toast('Timer reset')}
-  else if(act==='timer'){cfg.timer=!cfg.timer;save();drawTimer();toast('Timer '+(cfg.timer?'on':'off'))}
-  else if(act==='count'){cfg.count=!cfg.count;save();go(idx)}
-  else if(act==='black'){const b=$('black');b.style.display=b.style.display==='block'?'none':'block'}
-  else if(act==='full'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
-  else if(act==='plus'){remaining+=60;drawTimer();toast('+1 minute')}
-  else if(act==='minus'){remaining-=60;drawTimer();toast('−1 minute')}
-  else if(act==='settings')togglePanel();
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(listening){e.preventDefault();if(e.key!=='Escape'){const other=Object.keys(cfg.keys).find(a=>a!==listening&&cfg.keys[a]===k);if(other)cfg.keys[other]=cfg.keys[listening];cfg.keys[listening]=k;save()}listening=null;buildKeys();return}
+  if(listOpen){e.preventDefault();
+    if(k==='Escape')closeList();
+    else if(k==='ArrowDown'){listSel=Math.min(steps.length-1,listSel+1);drawList()}
+    else if(k==='ArrowUp'){listSel=Math.max(0,listSel-1);drawList()}
+    else if(k==='Enter'||k===cfg.keys.list)pick(listSel);
+    return}
+  const act=Object.keys(cfg.keys).find(a=>cfg.keys[a]===k);if(!act)return;e.preventDefault();
+  switch(act){
+    case'next':nav(1);break;case'prev':nav(-1);break;
+    case'pdfPrev':pdfGo(pIdx-1);break;case'pdfNext':pdfGo(pIdx+1);break;
+    case'timerA':keyTimer(0);break;case'timerB':keyTimer(1);break;
+    case'pause':pauseAll();break;case'reset':resetAll();break;
+    case'plus':addAll(60);break;case'minus':addAll(-60);break;
+    case'view':cycleView();break;case'list':openList();break;
+    case'count':cfg.count=!cfg.count;save();updateCount();break;
+    case'black':{const b=$('black');b.style.display=b.style.display==='block'?'none':'block';break}
+    case'full':document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();break;
+    case'settings':togglePanel();break}
 });
-// Tap left/right third of screen to navigate on touch devices
-$('view').addEventListener('click',e=>{if($('panel').style.display==='block')return;const x=e.clientX/window.innerWidth;if(x>.66)go(idx+1);else if(x<.33)go(idx-1)});
+$('panes').addEventListener('click',e=>{if($('panel').style.display==='block')return;const x=e.clientX/window.innerWidth;if(x>.66)nav(1);else if(x<.33)nav(-1)});
 })();
 </script>
 </body>
