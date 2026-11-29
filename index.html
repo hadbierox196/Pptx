@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PPTX Presenter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0e0f12;--panel:#1a1c21;--text:#f2f3f5;--muted:#9aa0aa;--accent:#4f8cff;--danger:#ff4d4f;--warn:#ffb020;--ok:#3ddc84;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f4f6;--panel:#fff;--text:#14161a;--muted:#5b616b;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#drop{width:min(560px,100%);border:2px dashed var(--muted);border-radius:16px;padding:48px 24px;cursor:pointer;background:var(--panel)}
+#drop.over{border-color:var(--accent)}
+h1{margin:0;font-size:1.6rem}
+p{margin:0;color:var(--muted)}
+button,.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer}
+button.sec{background:var(--panel);color:var(--text);border:1px solid var(--muted)}
+#err{color:var(--danger);min-height:1.2em}
+#show{position:fixed;inset:0;background:#000;display:none}
+#view{position:absolute;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;transform-origin:center center}
+#stage .pptx-preview-wrapper{background:none!important;height:auto!important;overflow:visible!important;margin:0!important}
+#stage .pptx-preview-wrapper>*{margin:0!important}
+#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:10px;align-items:center;z-index:5}
+#timer{font:700 2rem/1 ui-monospace,Menlo,Consolas,monospace;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.65);color:var(--ok);font-variant-numeric:tabular-nums}
+#timer.warn{color:var(--warn)}
+#timer.neg{color:var(--danger)}
+#timer.paused{opacity:.55}
+#count{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:8px;font-size:.9rem;z-index:5}
+#black{position:absolute;inset:0;background:#000;display:none;z-index:4}
+#toast{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:9}
+#panel{position:absolute;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--panel);color:var(--text);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px;overflow:auto;display:none;z-index:8;box-shadow:-8px 0 24px rgba(0,0,0,.4)}
+#panel h2{font-size:1.1rem;margin:0 0 12px}
+#panel h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+input[type=number]{width:90px;padding:6px 8px;border-radius:6px;border:1px solid var(--muted);background:var(--bg);color:var(--text);font-size:1rem}
+.key{min-width:92px;background:var(--bg);color:var(--text);border:1px solid var(--muted);padding:6px 10px;font-family:ui-monospace,monospace;font-size:.9rem}
+.key.listen{border-color:var(--accent);color:var(--accent)}
+label.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="home">
+  <h1>PPTX Presenter</h1>
+  <p>Upload a PowerPoint to present it full window with a countdown timer.</p>
+  <div id="drop"><strong>Click or drop a .pptx file here</strong><p style="margin-top:6px">Everything stays in your browser</p></div>
+  <input id="file" type="file" accept=".pptx" hidden>
+  <div class="row" style="justify-content:center">
+    <label for="mins0">Timer length (minutes)</label>
+    <input id="mins0" type="number" min="1" max="600" step="1">
+  </div>
+  <div id="err"></div>
+</div>
+
+<div id="show">
+  <div id="view"><div id="stage"></div></div>
+  <div id="black"></div>
+  <div id="hud"><div id="timer">00:00</div></div>
+  <div id="count"></div>
+  <div id="toast"></div>
+  <div id="panel">
+    <h2>Options <span style="font-weight:400;color:var(--muted)">(press the settings key to close)</span></h2>
+    <div class="row"><span>Timer length (min)</span><input id="mins" type="number" min="1" max="600" step="1"></div>
+    <h3>Toggles</h3>
+    <label class="sw">Show timer <input type="checkbox" id="o_timer"></label>
+    <label class="sw">Show slide number <input type="checkbox" id="o_count"></label>
+    <label class="sw">Auto-start timer <input type="checkbox" id="o_auto"></label>
+    <label class="sw">Warn colour in last minute <input type="checkbox" id="o_warn"></label>
+    <h3>Keys <span style="text-transform:none">(click, then press a key)</span></h3>
+    <div id="keys"></div>
+    <div class="row" style="margin-top:14px"><button class="sec" id="resetKeys">Reset keys</button><button class="sec" id="close">Exit to upload</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pptx-preview@1.0.5/dist/pptx-preview.umd.js"></script>
+<script>
+(function(){
+const DEF_KEYS={next:'ArrowRight',prev:'ArrowLeft',pause:' ',reset:'r',timer:'t',count:'n',black:'b',full:'f',plus:']',minus:'[',settings:'s'};
+const LABELS={next:'Next slide',prev:'Previous slide',pause:'Start / pause timer',reset:'Reset timer',timer:'Toggle timer',count:'Toggle slide number',black:'Black screen',full:'Fullscreen',plus:'Add 1 minute',minus:'Remove 1 minute',settings:'Open options'};
+let cfg={mins:20,timer:true,count:true,auto:true,warn:true,keys:{...DEF_KEYS}};
+try{const s=JSON.parse(localStorage.getItem('pptxPresenter')||'null');if(s)cfg={...cfg,...s,keys:{...DEF_KEYS,...(s.keys||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem('pptxPresenter',JSON.stringify(cfg))}catch(e){}};
+const $=id=>document.getElementById(id);
+let slides=[],idx=0,total=0,remaining=0,running=false,last=0,tick=null,listening=null,sw=1280,sh=720;
+
+function fmt(s){const n=s<0,a=Math.abs(Math.floor(s));const m=Math.floor(a/60),r=a%60;return(n?'−':'')+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')}
+function drawTimer(){const t=$('timer');t.textContent=fmt(remaining);t.classList.toggle('neg',remaining<0);t.classList.toggle('warn',cfg.warn&&remaining>=0&&remaining<=60);t.classList.toggle('paused',!running);t.style.display=cfg.timer?'block':'none'}
+function startTimer(){if(running)return;running=true;last=performance.now();clearInterval(tick);tick=setInterval(()=>{const n=performance.now();remaining-=(n-last)/1000;last=n;drawTimer()},200);drawTimer()}
+function pauseTimer(){running=false;clearInterval(tick);drawTimer()}
+function resetTimer(){remaining=cfg.mins*60;drawTimer()}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1400)}
+
+function fit(){const v=$('view'),s=Math.min(v.clientWidth/sw,v.clientHeight/sh);const st=$('stage');st.style.width=sw+'px';st.style.height=sh+'px';st.style.transform='translate(-50%,-50%) scale('+s+')'}
+function go(i){if(!slides.length)return;idx=Math.max(0,Math.min(slides.length-1,i));slides.forEach((el,k)=>el.style.display=k===idx?'block':'none');$('count').textContent=(idx+1)+' / '+slides.length;$('count').style.display=cfg.count?'block':'none'}
+
+async function load(file){
+  $('err').textContent='';
+  if(!file||!/\.pptx$/i.test(file.name)){$('err').textContent='Please choose a .pptx file.';return}
+  if(!window.pptxPreview){$('err').textContent='The renderer failed to load. Check your connection and retry.';return}
+  cfg.mins=Math.max(1,parseInt($('mins0').value)||20);save();
+  try{
+    const buf=await file.arrayBuffer();
+    const st=$('stage');st.innerHTML='';
+    $('show').style.display='block';$('home').style.display='none';
+    const pv=pptxPreview.init(st,{width:1280,height:720,mode:'list'});
+    await pv.preview(buf);
+    const wrap=st.querySelector('.pptx-preview-wrapper')||st.firstElementChild;
+    let kids=Array.from(wrap.children).filter(c=>/slide/i.test(c.className));
+    if(!kids.length)kids=Array.from(wrap.children);
+    slides=kids;
+    const f=slides[0];sw=f.offsetWidth||1280;sh=f.offsetHeight||720;
+    fit();go(0);resetTimer();pauseTimer();if(cfg.auto)startTimer();
+  }catch(e){
+    console.error(e);$('show').style.display='none';$('home').style.display='flex';
+    $('err').textContent='Could not render that file. It may be corrupted or use unsupported features.';
+  }
+}
+
+function keyName(k){return k===' '?'Space':k}
+function buildKeys(){const box=$('keys');box.innerHTML='';
+  Object.keys(LABELS).forEach(a=>{const r=document.createElement('div');r.className='row';
+    r.innerHTML='<span>'+LABELS[a]+'</span>';
+    const b=document.createElement('button');b.className='key sec';b.textContent=keyName(cfg.keys[a]);
+    b.onclick=()=>{listening=a;document.querySelectorAll('.key').forEach(x=>x.classList.remove('listen'));b.classList.add('listen');b.textContent='press key…'};
+    r.appendChild(b);box.appendChild(r)})}
+function syncPanel(){$('mins').value=cfg.mins;$('o_timer').checked=cfg.timer;$('o_count').checked=cfg.count;$('o_auto').checked=cfg.auto;$('o_warn').checked=cfg.warn;buildKeys()}
+function togglePanel(){const p=$('panel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')syncPanel()}
+
+$('mins0').value=cfg.mins;
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>load(e.target.files[0]);
+['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('mins').onchange=e=>{cfg.mins=Math.max(1,parseInt(e.target.value)||20);save();resetTimer()};
+[['o_timer','timer'],['o_count','count'],['o_auto','auto'],['o_warn','warn']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;save();drawTimer();go(idx)});
+$('resetKeys').onclick=()=>{cfg.keys={...DEF_KEYS};save();buildKeys()};
+$('close').onclick=()=>{pauseTimer();$('panel').style.display='none';$('show').style.display='none';$('home').style.display='flex';$('mins0').value=cfg.mins;if(document.fullscreenElement)document.exitFullscreen()};
+window.addEventListener('resize',fit);
+
+document.addEventListener('keydown',e=>{
+  if($('show').style.display!=='block')return;
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(listening){e.preventDefault();if(e.key!=='Escape'){cfg.keys[listening]=e.key.length===1?e.key.toLowerCase():e.key;save()}listening=null;buildKeys();return}
+  const k=e.key.length===1?e.key.toLowerCase():e.key,K=cfg.keys;
+  const act=Object.keys(K).find(a=>K[a]===k);
+  if(!act)return;e.preventDefault();
+  if(act==='next')go(idx+1);
+  else if(act==='prev')go(idx-1);
+  else if(act==='pause'){running?pauseTimer():startTimer();toast(running?'Timer running':'Timer paused')}
+  else if(act==='reset'){resetTimer();toast('Timer reset')}
+  else if(act==='timer'){cfg.timer=!cfg.timer;save();drawTimer();toast('Timer '+(cfg.timer?'on':'off'))}
+  else if(act==='count'){cfg.count=!cfg.count;save();go(idx)}
+  else if(act==='black'){const b=$('black');b.style.display=b.style.display==='block'?'none':'block'}
+  else if(act==='full'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+  else if(act==='plus'){remaining+=60;drawTimer();toast('+1 minute')}
+  else if(act==='minus'){remaining-=60;drawTimer();toast('−1 minute')}
+  else if(act==='settings')togglePanel();
+});
+// Tap left/right third of screen to navigate on touch devices
+$('view').addEventListener('click',e=>{if($('panel').style.display==='block')return;const x=e.clientX/window.innerWidth;if(x>.66)go(idx+1);else if(x<.33)go(idx-1)});
+})();
+</script>
+</body>
+</html>
